@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ravi Teja — Scroll Journey Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;overflow-x:hidden;background:#00000a;}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;z-index:0;}
+#sd{position:relative;z-index:1;pointer-events:none;height:1000vh;}
+
+#hud{position:fixed;inset:0;z-index:15;pointer-events:none;font-family:'Orbitron',monospace;}
+.hc{position:absolute;font-size:.5rem;color:rgba(6,182,212,.48);letter-spacing:.08em;line-height:2.1;}
+.tl{top:18px;left:20px;}.tr{top:18px;right:20px;text-align:right;}
+.bl{bottom:18px;left:20px;}.br{bottom:18px;right:20px;text-align:right;}
+#ret{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:66px;height:66px;opacity:.18;}
+
+#body-label{
+  position:fixed;bottom:16%;left:50%;transform:translateX(-50%);
+  font-family:'Orbitron',monospace;font-weight:700;font-size:clamp(.8rem,1.8vw,1.2rem);
+  color:rgba(110,210,255,.88);letter-spacing:.32em;text-transform:uppercase;
+  text-shadow:0 0 18px rgba(100,200,255,.55);
+  opacity:0;transition:opacity .5s ease;z-index:16;pointer-events:none;white-space:nowrap;
+}
+#bloom{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(255,255,255,.75) 0%,rgba(6,182,212,.15) 45%,transparent 70%);
+  transition:opacity .15s;}
+
+#nav{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:25;display:flex;flex-direction:column;gap:8px;}
+.nd{width:6px;height:6px;border-radius:50%;cursor:pointer;pointer-events:all;
+  background:rgba(6,182,212,.18);border:1px solid rgba(6,182,212,.32);transition:all .3s;position:relative;}
+.nd::after{content:attr(data-l);position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  font-family:'Orbitron',monospace;font-size:.44rem;color:rgba(6,182,212,0);white-space:nowrap;transition:color .25s;}
+.nd:hover::after{color:rgba(6,182,212,.65);}
+.nd.on{background:#06b6d4;box-shadow:0 0 8px #06b6d4;transform:scale(1.5);}
+
+#hint{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:25;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  animation:hf 2.5s ease-in-out infinite;transition:opacity .5s;}
+@keyframes hf{0%,100%{opacity:.4;transform:translateX(-50%) translateY(0);}
+              50%{opacity:.9;transform:translateX(-50%) translateY(-5px);}}
+.ht{font-family:'Orbitron',monospace;font-size:.5rem;color:rgba(6,182,212,.65);letter-spacing:.22em;}
+.ha{width:1px;height:22px;background:linear-gradient(to bottom,rgba(6,182,212,.65),transparent);}
+
+#ov{position:fixed;inset:0;z-index:10;pointer-events:none;}
+.panel{position:absolute;opacity:0;pointer-events:none;transition:opacity .75s ease;}
+.box{background:rgba(0,0,10,.55);border:1px solid rgba(6,182,212,.14);border-radius:4px;padding:22px 26px;backdrop-filter:blur(14px);}
+.mtitle{font-family:'Orbitron',monospace;font-weight:900;font-size:clamp(1.8rem,5vw,4.2rem);color:#e8f4ff;
+  text-shadow:0 0 40px rgba(6,182,212,.88),0 0 85px rgba(6,182,212,.28);letter-spacing:.16em;}
+.msub{font-family:'Google Sans',sans-serif;font-size:clamp(.76rem,1.4vw,.92rem);color:rgba(232,244,255,.38);letter-spacing:.3em;text-transform:uppercase;margin-top:.6rem;}
+.stag{font-family:'Orbitron',monospace;font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.6rem;opacity:.76;}
+.stitle{font-family:'Orbitron',monospace;font-weight:700;font-size:clamp(1rem,2vw,1.65rem);letter-spacing:.11em;margin-bottom:.8rem;}
+.body{font-family:'Google Sans',sans-serif;font-size:clamp(.76rem,1.2vw,.88rem);color:rgba(232,244,255,.46);line-height:1.9;}
+.chip{font-family:'Google Sans',sans-serif;font-size:.64rem;color:#06b6d4;border:1px solid rgba(6,182,212,.24);padding:2px 9px;border-radius:14px;background:rgba(6,182,212,.04);display:inline-block;margin:2px;}
+.pcard{background:rgba(0,0,10,.48);border:1px solid rgba(6,182,212,.11);border-radius:4px;padding:10px 13px;margin:5px 0;}
+.pname{font-family:'Orbitron',monospace;font-size:.67rem;color:#f97316;letter-spacing:.09em;margin-bottom:4px;}
+.gline{height:1px;background:linear-gradient(90deg,transparent,#06b6d4,transparent);margin:.85rem 0;opacity:.28;}
+.clink{display:inline-flex;align-items:center;gap:6px;font-family:'Google Sans',sans-serif;font-size:.86rem;
+  color:rgba(232,244,255,.46);text-decoration:none;border-bottom:1px solid rgba(6,182,212,.15);
+  padding-bottom:2px;margin:4px 0;transition:color .3s,border-color .3s;pointer-events:all;}
+.clink:hover{color:#06b6d4;border-color:#06b6d4;}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="sd"></div>
+<div id="bloom"></div>
+<div id="body-label"></div>
+
+<div id="hud">
+  <div class="hc tl"><div>MISSION: PORTFOLIO-INF</div><div id="hl">// EARTH</div><div id="hco">DIST: 0.00 AU</div></div>
+  <div class="hc tr"><div>RAVI TEJA // CS-ENG</div><div id="hv">VEL: 0 km/s</div><div id="hs">SECTOR: SOL</div></div>
+  <div class="hc bl" id="hst">SYSTEMS NOMINAL</div>
+  <div class="hc br"><div id="ht">T+ 00:00:00</div><div>SCROLL TO TRAVEL</div></div>
+  <svg id="ret" viewBox="0 0 66 66" fill="none">
+    <circle cx="33" cy="33" r="31" stroke="#06b6d4" stroke-width=".45" opacity=".5"/>
+    <circle cx="33" cy="33" r="3.5" stroke="#06b6d4" stroke-width=".9"/>
+    <circle cx="33" cy="33" r="15" stroke="#06b6d4" stroke-width=".35" stroke-dasharray="2.5 4.5"/>
+    <line x1="33" y1="0" x2="33" y2="13" stroke="#06b6d4" stroke-width=".6"/>
+    <line x1="33" y1="53" x2="33" y2="66" stroke="#06b6d4" stroke-width=".6"/>
+    <line x1="0" y1="33" x2="13" y2="33" stroke="#06b6d4" stroke-width=".6"/>
+    <line x1="53" y1="33" x2="66" y2="33" stroke="#06b6d4" stroke-width=".6"/>
+    <path d="M2 10L2 2L10 2" stroke="#06b6d4" stroke-width=".9" fill="none"/>
+    <path d="M56 2L64 2L64 10" stroke="#06b6d4" stroke-width=".9" fill="none"/>
+    <path d="M2 56L2 64L10 64" stroke="#06b6d4" stroke-width=".9" fill="none"/>
+    <path d="M56 64L64 64L64 56" stroke="#06b6d4" stroke-width=".9" fill="none"/>
+  </svg>
+</div>
+
+<div id="nav">
+  <div class="nd on" data-l="EARTH"       data-p="0.00"></div>
+  <div class="nd"    data-l="MOON"         data-p="0.13"></div>
+  <div class="nd"    data-l="SUN"          data-p="0.26"></div>
+  <div class="nd"    data-l="SOLAR SYS"    data-p="0.39"></div>
+  <div class="nd"    data-l="RED GIANT"    data-p="0.52"></div>
+  <div class="nd"    data-l="BLACK HOLE"   data-p="0.65"></div>
+  <div class="nd"    data-l="MILKY WAY"    data-p="0.78"></div>
+  <div class="nd"    data-l="CONTACT"      data-p="0.92"></div>
+</div>
+<div id="hint"><div class="ht">SCROLL TO LEAVE EARTH</div><div class="ha"></div></div>
+
+<div id="ov">
+  <div class="panel" id="ph" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:84%;max-width:660px;">
+    <div style="font-family:'Orbitron',monospace;font-size:.52rem;color:rgba(6,182,212,.55);letter-spacing:.22em;margin-bottom:.9rem;">MISSION: PORTFOLIO-INF // INITIALIZING</div>
+    <h1 class="mtitle">RAVI TEJA</h1>
+    <p class="msub">Computer Science Engineer &nbsp;&middot;&nbsp; GVPCE &nbsp;&middot;&nbsp; 2025</p>
+    <div class="gline" style="max-width:240px;margin:1.1rem auto;"></div>
+    <div style="font-family:'Google Sans',sans-serif;font-size:.64rem;color:rgba(6,182,212,.45);letter-spacing:.16em;">SCROLL DOWN TO LEAVE EARTH</div>
+  </div>
+  <div class="panel box" id="pa" style="top:50%;left:7%;transform:translateY(-50%);max-width:380px;">
+    <div class="stag" style="color:rgba(124,58,237,.85)">// ABOUT</div>
+    <div class="stitle" style="color:#e8f4ff">ABOUT <span style="color:#06b6d4">.exe</span></div>
+    <div class="gline"></div>
+    <p class="body">Final-year CS engineer. Distributed systems, competitive programming, open-source tooling. Interning at Altair with RapidMiner.</p>
+    <div style="margin-top:.9rem;display:flex;flex-wrap:wrap;gap:4px;">
+      <span class="chip" style="color:#7c3aed;border-color:rgba(124,58,237,.25)">B.Tech @ GVPCE</span>
+      <span class="chip" style="color:#f97316;border-color:rgba(249,115,22,.25)">Altair Intern</span>
+      <span class="chip">Competitive Coder</span>
+    </div>
+  </div>
+  <div class="panel box" id="psk" style="top:50%;right:7%;transform:translateY(-50%);max-width:355px;text-align:right;">
+    <div class="stag" style="color:rgba(124,58,237,.85);text-align:right">// SKILLS</div>
+    <div class="stitle" style="color:#e8f4ff">SKILL <span style="color:#06b6d4">.sys</span></div>
+    <div class="gline"></div>
+    <div><span class="chip">Java</span><span class="chip">Python</span><span class="chip">C/C++</span><span class="chip">React 18</span><span class="chip">Spring Boot</span><span class="chip">MySQL</span><span class="chip">Linux</span><span class="chip">LLVM</span><span class="chip">Spark</span><span class="chip">Three.js</span><span class="chip">RapidMiner</span><span class="chip">Git</span></div>
+  </div>
+  <div class="panel box" id="ppr" style="top:50%;left:50%;transform:translate(-50%,-50%);max-width:470px;text-align:center;">
+    <div class="stag" style="color:rgba(249,115,22,.85)">// PROJECTS</div>
+    <div class="stitle" style="color:#f97316">PROJECT <span style="color:#e8f4ff">.log</span></div>
+    <div class="gline" style="background:linear-gradient(90deg,transparent,#f97316,transparent);"></div>
+    <div class="pcard"><div class="pname">BREW &amp; CO</div><div class="body" style="font-size:.73rem">Full-stack coffee platform &middot; React 18 + Spring Boot 3.2 &middot; MySQL &middot; JWT &middot; RBAC</div></div>
+    <div class="pcard"><div class="pname">LLVM COMPILER</div><div class="body" style="font-size:.73rem">ARM toolchain &mdash; custom backend, cross-compilation &amp; benchmarks</div></div>
+    <div class="pcard"><div class="pname" style="color:#06b6d4">CLAUDE CODE PROXY</div><div class="body" style="font-size:.73rem">Multi-provider AI proxy (NVIDIA &middot; Groq &middot; Gemini) &mdash; model slots &amp; fallback</div></div>
+  </div>
+  <div class="panel" id="pco" style="top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;max-width:400px;">
+    <div class="stag" style="color:rgba(6,182,212,.4)">// FINAL COORDINATES</div>
+    <h2 style="font-family:'Orbitron',monospace;font-size:clamp(1.2rem,3.5vw,2.5rem);color:#e8f4ff;letter-spacing:.12em;">LET'S CONNECT</h2>
+    <div class="gline" style="max-width:220px;margin:.85rem auto;"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:.7rem;">
+      <a href="mailto:raviteja@gvpce.ac.in" class="clink"><span style="color:#06b6d4">+</span> raviteja@gvpce.ac.in</a>
+      <a href="https://github.com" target="_blank" class="clink"><span style="color:#7c3aed">+</span> github.com/raviteja</a>
+      <a href="https://linkedin.com" target="_blank" class="clink"><span style="color:#1d4ed8">+</span> linkedin.com/in/raviteja</a>
+    </div>
+    <div style="margin-top:1.8rem;font-family:'Orbitron',monospace;font-size:.44rem;color:rgba(232,244,255,.1);letter-spacing:.16em;">END TRANSMISSION</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script>
+'use strict';
+gsap.registerPlugin(ScrollTrigger);
+
+/*
+  =========================================================
+  CORRECT FLYBY PHYSICS — once and for all
+  =========================================================
+
+  PRINCIPLE:
+    - Every celestial body has a world position: (bx, by, bz)
+    - The camera path is a CatmullRomCurve3 that passes
+      BESIDE each body at distance = body.radius + CLEARANCE
+    - At each body's "approach" segment the camera's lookAt
+      target smoothly interpolates TO the body center, so
+      the body appears centered and growing on screen
+    - After the closest point the lookAt shifts FORWARD again
+      so the body sweeps off to one side behind the camera
+    - Result: body grows centered → sweeps to side → shrinks
+
+  LAYOUT along Z axis (camera travels -Z direction):
+    Camera start : z = +120
+    Earth        : z =    0   offset x = +30  (right)
+    Moon         : z = -280   offset x = -28  (left)
+    Sun          : z = -560   offset x = +38  (right)
+    Solar System : z = -850   centered, camera tilts down
+    Red Giant    : z =-1120   offset x = -42  (left)
+    Black Hole   : z =-1380   offset x = +36  (right)
+    Galaxy       : z =-1620   centered, wide
+    Tunnel       : z =-1860   centered
+    Contact      : z =-2050   centered
+
+  Camera X path mirrors body offsets so it always passes
+  beside the body, never through it.
+
+  lookAt weight function:
+    w(d) = smoothstep(1, 0, |d| / APPROACH_DIST)
+    where d = camera.z - body.z
+    When approaching (d > 0): lerp lookAt from forward to body center
+    When past (d < 0):        lerp lookAt back to forward direction
+  =========================================================
+*/
+
+// ── RENDERER ──────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#00000a');
+const fog = new THREE.FogExp2('#00000a', 0.00022);
+scene.fog = fog;
+
+const camera = new THREE.PerspectiveCamera(58, innerWidth/innerHeight, 0.5, 8000);
+camera.position.set(0, 0, 120);
+
+// ── SCROLL ────────────────────────────────────────────────
+let scrollP = 0, prevP = 0;
+ScrollTrigger.create({
+  trigger: document.body, start:'top top', end:'bottom bottom',
+  onUpdate: s => { scrollP = s.progress; }
+});
+
+// ── SHARED GLSL ───────────────────────────────────────────
+const BV = `varying vec3 vN; varying vec2 vUv;
+  void main(){ vN=normalize(normalMatrix*normal); vUv=uv;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const HASH = `
+  float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float SN(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
+    return mix(mix(H(i),H(i+vec2(1,0)),u.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),u.x),u.y);}
+  float fbm(vec2 p){float v=0.,a=.5;
+    for(int i=0;i<5;i++){v+=a*SN(p);p*=2.;a*=.5;} return v;}`;
+
+// ── STARS ─────────────────────────────────────────────────
+function stars(n, spread, size, col) {
+  const g = new THREE.BufferGeometry();
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    p[i*3]   = (Math.random()-.5)*spread;
+    p[i*3+1] = (Math.random()-.5)*spread;
+    p[i*3+2] = (Math.random()-.5)*spread - 900;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({color:col, size, transparent:true, opacity:.88, sizeAttenuation:true}));
+}
+scene.add(stars(5000, 5000, .55, 0xe8f4ff));
+scene.add(stars(9000, 7000, .28, 0xc8deff));
+scene.add(stars(14000,9000, .13, 0xa0b8e0));
+
+// ══════════════════════════════════════════════════════════
+//  BODIES — each has pos(x,y,z) and radius
+//  Camera path passes beside them at dist = radius + gap
+// ══════════════════════════════════════════════════════════
+
+// ── EARTH  pos=(+30, 0, 0) ────────────────────────────────
+const EFrag = `varying vec3 vN; varying vec2 vUv; uniform float t; ${HASH}
+void main(){
+  vec3 sun=normalize(vec3(1.4,.5,.9));
+  float d=max(dot(vN,sun),.0);
+  vec2 uv=vUv*3.5+vec2(t*.007,0.);
+  float n=fbm(uv), land=smoothstep(.46,.52,n);
+  vec3 oc=mix(vec3(.04,.18,.55),vec3(.08,.38,.68),smoothstep(.42,.46,n));
+  vec3 lc=mix(vec3(.08,.22,.06)+vec3(n*.1),vec3(.50,.36,.16),smoothstep(.56,.68,n));
+  vec3 col=mix(oc,lc,land);
+  col=mix(col,vec3(.94,.97,1.),smoothstep(.80,.96,abs(vUv.y-.5)*2.));
+  col=mix(col,vec3(.93,.95,.99),smoothstep(.60,.74,fbm(uv*1.7+vec2(t*.01,t*.005)))*.78);
+  col*=(.05+d*.95);
+  col+=land*(1.-smoothstep(0.,.25,d))*vec3(.9,.75,.35)*.28;
+  gl_FragColor=vec4(col,1.);}`;
+const eMat = new THREE.ShaderMaterial({vertexShader:BV, fragmentShader:EFrag, uniforms:{t:{value:0}}});
+const EARTH_POS = new THREE.Vector3(30, 0, 0);
+const earth = new THREE.Mesh(new THREE.SphereGeometry(22, 80, 80), eMat);
+earth.position.copy(EARTH_POS); scene.add(earth);
+
+const aFrag=`varying vec3 vN;void main(){float i=pow(.60-dot(vN,vec3(0,0,1)),2.);gl_FragColor=vec4(.12,.48,1.,i*.78);}`;
+const eAtm=new THREE.Mesh(new THREE.SphereGeometry(25.5,32,32),
+  new THREE.ShaderMaterial({vertexShader:BV,fragmentShader:aFrag,transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+eAtm.position.copy(EARTH_POS); scene.add(eAtm);
+const eHalo=new THREE.Mesh(new THREE.SphereGeometry(32,18,18),
+  new THREE.MeshBasicMaterial({color:0x1144ee,transparent:true,opacity:.06,side:THREE.BackSide}));
+eHalo.position.copy(EARTH_POS); scene.add(eHalo);
+
+// ── MOON  pos=(-28, 0, -280) ──────────────────────────────
+const MFrag=`varying vec3 vN; varying vec2 vUv; ${HASH}
+void main(){
+  vec3 sun=normalize(vec3(.9,.3,.5)); float d=max(dot(vN,sun),.06);
+  float n=fbm(vUv*5.5);
+  vec3 base=vec3(.30,.28,.26)+vec3(n*.20);
+  for(int ci=0;ci<14;ci++){
+    vec2 cc=vec2(H(vec2(float(ci),.3)),H(vec2(float(ci),1.3)));
+    float r=.018+H(vec2(float(ci),2.3))*.055, dd=length(vUv-cc);
+    base=mix(base,base*.48,smoothstep(r,r*.58,dd)*.65);
+    base+=smoothstep(r*1.4,r,dd)*smoothstep(r*.55,r*1.4,dd)*.14;}
+  gl_FragColor=vec4(base*d,1.);}`;
+const MOON_POS = new THREE.Vector3(-28, 3, -280);
+const moon=new THREE.Mesh(new THREE.SphereGeometry(16,60,60),
+  new THREE.ShaderMaterial({vertexShader:BV,fragmentShader:MFrag}));
+moon.position.copy(MOON_POS); scene.add(moon);
+const mGlow=new THREE.Mesh(new THREE.SphereGeometry(19,16,16),
+  new THREE.MeshBasicMaterial({color:0x888888,transparent:true,opacity:.055,side:THREE.BackSide}));
+mGlow.position.copy(MOON_POS); scene.add(mGlow);
+
+// ── SUN  pos=(+38, -4, -560) ──────────────────────────────
+const SFrag=`varying vec3 vN; varying vec2 vUv; uniform float t; ${HASH}
+void main(){
+  vec2 uv=vUv*2.8+vec2(t*.024,t*.014);
+  float n=fbm(uv),n2=fbm(uv*2.2+vec2(n,n));
+  vec3 col=mix(vec3(.88,.22,.0),vec3(1.,.52,.04),smoothstep(.25,.6,n2));
+  col=mix(col,vec3(1.,.97,.55),smoothstep(.6,.9,n2));
+  col*=(.85+.15*sin(t*2.1+n*8.));
+  float c=1.-length(vUv-.5)*2.15; col+=vec3(1.,.97,.55)*max(c,0.)*.32;
+  gl_FragColor=vec4(col,1.);}`;
+const sunMat=new THREE.ShaderMaterial({vertexShader:BV,fragmentShader:SFrag,uniforms:{t:{value:0}}});
+const SUN_POS = new THREE.Vector3(38, -4, -560);
+const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(28,52,52),sunMat);
+sunMesh.position.copy(SUN_POS); scene.add(sunMesh);
+[{r:38,c:0xffcc00,o:.22},{r:52,c:0xff8800,o:.12},{r:68,c:0xff4400,o:.06},{r:88,c:0xff2200,o:.03}].forEach(({r,c,o})=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,16),
+    new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.BackSide}));
+  m.position.copy(SUN_POS); scene.add(m);});
+(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(2000*3);
+  for(let i=0;i<2000;i++){const t=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),r=30+Math.random()*42;
+    p[i*3]=Math.sin(ph)*Math.cos(t)*r+SUN_POS.x;
+    p[i*3+1]=Math.sin(ph)*Math.sin(t)*r+SUN_POS.y;
+    p[i*3+2]=Math.cos(ph)*r+SUN_POS.z;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffaa00,size:1.0,transparent:true,opacity:.42,blending:THREE.AdditiveBlending})));
+})();
+
+// ── SOLAR SYSTEM  centered at (0, 0, -850) ────────────────
+const SOL_POS = new THREE.Vector3(0, 0, -850);
+const solG=new THREE.Group(); solG.position.copy(SOL_POS); scene.add(solG);
+const solSun=new THREE.Mesh(new THREE.SphereGeometry(7,22,22),new THREE.MeshBasicMaterial({color:0xffee44}));
+solG.add(solSun);
+[{r:11,c:0xffcc00,o:.25},{r:16,c:0xff8800,o:.14},{r:22,c:0xff4400,o:.07}].forEach(({r,c,o})=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,14),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.BackSide}));
+  solG.add(m);});
+const pDefs=[
+  {r:1.1,orb:20, s:.82,c:0xaaaaaa},{r:1.9,orb:30, s:.60,c:0xddcc88},
+  {r:2.0,orb:42, s:.40,c:0x3a7acc},{r:1.5,orb:54, s:.28,c:0xcc5533},
+  {r:6.0,orb:80, s:.12,c:0xddbb88},{r:5.0,orb:104,s:.075,c:0xeeccaa,ring:true},
+  {r:3.8,orb:130,s:.045,c:0x88aacc},{r:3.5,orb:155,s:.028,c:0x4466cc},
+];
+const solPlanets=[];
+pDefs.forEach(pd=>{
+  const a0=Math.random()*Math.PI*2;
+  const m=new THREE.Mesh(new THREE.SphereGeometry(pd.r,16,16),new THREE.MeshBasicMaterial({color:pd.c}));
+  m.position.set(Math.cos(a0)*pd.orb,0,Math.sin(a0)*pd.orb); solG.add(m);
+  if(pd.ring){
+    const rm=new THREE.Mesh(new THREE.RingGeometry(pd.r*1.5,pd.r*2.4,60),
+      new THREE.MeshBasicMaterial({color:0xddcc99,side:THREE.DoubleSide,transparent:true,opacity:.62}));
+    rm.rotation.x=Math.PI/3; m.add(rm);}
+  const oc=new THREE.Mesh(new THREE.RingGeometry(pd.orb-.2,pd.orb+.2,90),
+    new THREE.MeshBasicMaterial({color:0x1e3a5f,side:THREE.DoubleSide,transparent:true,opacity:.38}));
+  oc.rotation.x=Math.PI/2; solG.add(oc);
+  solPlanets.push({m,pd,a:a0});
+});
+(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(2200*3);
+  for(let i=0;i<2200;i++){const a=Math.random()*Math.PI*2,r=65+(Math.random()-.5)*10;
+    p[i*3]=Math.cos(a)*r; p[i*3+1]=(Math.random()-.5)*3; p[i*3+2]=Math.sin(a)*r;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  solG.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x887766,size:.38})));
+})();
+
+// ── RED GIANT  pos=(-42, 5, -1120) ────────────────────────
+const RFrag=`varying vec3 vN; varying vec2 vUv; uniform float t; ${HASH}
+void main(){
+  vec2 uv=vUv*2.5+vec2(t*.034,t*.021);
+  float n=fbm(uv),n2=fbm(uv*2.1+vec2(n*1.4,n*1.4));
+  vec3 col=mix(vec3(.6,.07,.0),vec3(1.,.34,.02),smoothstep(.25,.62,n2));
+  col=mix(col,vec3(1.,.88,.28),smoothstep(.62,.92,n2));
+  col*=(.85+.15*sin(t*1.6+n*8.5));
+  col=mix(col,vec3(1.,.55,.1),pow(1.-dot(vN,vec3(0,0,1)),2.5)*.34);
+  col+=smoothstep(.78,.96,n2)*vec3(1.,.95,.7)*.28;
+  gl_FragColor=vec4(col,1.);}`;
+const rgMat=new THREE.ShaderMaterial({vertexShader:BV,fragmentShader:RFrag,uniforms:{t:{value:0}}});
+const RG_POS=new THREE.Vector3(-42,5,-1120);
+const rgM=new THREE.Mesh(new THREE.SphereGeometry(42,58,58),rgMat);
+rgM.position.copy(RG_POS); scene.add(rgM);
+[{r:58,c:0xff2200,o:.15},{r:78,c:0xff6600,o:.075},{r:100,c:0xff9900,o:.035}].forEach(({r,c,o})=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,16),
+    new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,side:THREE.BackSide}));
+  m.position.copy(RG_POS); scene.add(m);});
+(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(700*3);
+  for(let i=0;i<700;i++){const t=Math.random()*Math.PI*2,ph=Math.acos(2*Math.random()-1),r=45+Math.random()*32;
+    p[i*3]=Math.sin(ph)*Math.cos(t)*r+RG_POS.x;
+    p[i*3+1]=Math.sin(ph)*Math.sin(t)*r+RG_POS.y;
+    p[i*3+2]=Math.cos(ph)*r+RG_POS.z;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xff7700,size:.95,transparent:true,opacity:.48,blending:THREE.AdditiveBlending})));
+})();
+
+// ── BLACK HOLE  pos=(+36, 0, -1380) ──────────────────────
+const BH_POS=new THREE.Vector3(36,0,-1380);
+const AccFrag=`varying vec2 vUv; uniform float t; ${HASH}
+void main(){
+  vec2 c=vec2(.5); float r=length(vUv-c)*2.;
+  float ang=atan(vUv.y-c.y,vUv.x-c.x);
+  float sp=fract(ang/6.2832+r*3.8-t*.65);
+  float n=SN(vec2(r*15.,ang*6.+t*2.8)),n2=SN(vec2(r*9.,ang*4.-t*1.6));
+  vec3 col=mix(mix(vec3(1.,.94,.72),vec3(1.,.40,.04),smoothstep(.0,.52,r)),vec3(.42,.03,.0),smoothstep(.52,1.,r));
+  col+=vec3(sp*.28*(1.-r)+n*.16); col+=vec3(n2*.12,0.,0.)*(1.-r);
+  float al=(1.-smoothstep(.80,1.,r))*smoothstep(.25,.37,r)*(.62+n*.38);
+  gl_FragColor=vec4(col,al);}`;
+const accDisk=new THREE.Mesh(new THREE.PlaneGeometry(150,150),
+  new THREE.ShaderMaterial({
+    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:AccFrag,uniforms:{t:{value:0}},
+    transparent:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+accDisk.position.copy(BH_POS); accDisk.rotation.x=Math.PI/2; scene.add(accDisk);
+const bhS=new THREE.Mesh(new THREE.SphereGeometry(11,30,30),new THREE.MeshBasicMaterial({color:0x000000}));
+bhS.position.copy(BH_POS); scene.add(bhS);
+for(let i=0;i<8;i++){
+  const lr=12.5+i*4.2;
+  const lm=new THREE.Mesh(new THREE.RingGeometry(lr-.48,lr+.48,80),
+    new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.08-i*.007,1.,.56+i*.016),
+      side:THREE.DoubleSide,transparent:true,opacity:.30-i*.022}));
+  lm.position.copy(BH_POS); lm.rotation.x=Math.PI*.11*i; lm.rotation.y=i*.17; scene.add(lm);}
+
+// ── GALAXY  centered at (0,-10,-1620) ─────────────────────
+const GAL_POS=new THREE.Vector3(0,-10,-1620);
+(()=>{
+  const cnt=35000,g=new THREE.BufferGeometry(),pos=new Float32Array(cnt*3),col=new Float32Array(cnt*3);
+  for(let i=0;i<cnt;i++){
+    const arm=Math.floor(Math.random()*4),aA=(arm/4)*Math.PI*2,r=Math.pow(Math.random(),.5)*185;
+    const sc=(1-Math.pow(r/185,.7))*.55,a=aA+r*.026+(Math.random()-.5)*sc*2.8;
+    pos[i*3]=Math.cos(a)*r+(Math.random()-.5)*26;
+    pos[i*3+1]=(Math.random()-.5)*(4.5-r*.018);
+    pos[i*3+2]=Math.sin(a)*r+(Math.random()-.5)*26;
+    const c=new THREE.Color().setHSL(.58+(r/185)*.14,.88,.68+(1-r/185)*.22);
+    col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+  }
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const gx=new THREE.Points(g,new THREE.PointsMaterial({vertexColors:true,size:.5,transparent:true,opacity:.84,sizeAttenuation:true}));
+  gx.position.copy(GAL_POS); gx.rotation.x=Math.PI*.15; gx.rotation.z=.2; scene.add(gx);
+  const core=new THREE.Mesh(new THREE.SphereGeometry(10,18,18),new THREE.MeshBasicMaterial({color:0xffeebb,transparent:true,opacity:.5}));
+  core.position.copy(GAL_POS); scene.add(core);
+  const cg=new THREE.Mesh(new THREE.SphereGeometry(20,18,18),new THREE.MeshBasicMaterial({color:0xffaa44,transparent:true,opacity:.16,side:THREE.BackSide}));
+  cg.position.copy(GAL_POS); scene.add(cg);
+})();
+
+// ── WORMHOLE TUNNEL  z=-1860 ──────────────────────────────
+const tunG=new THREE.Group(); tunG.position.set(0,0,-1860); scene.add(tunG);
+for(let i=0;i<60;i++){
+  const rr=24+Math.sin(i*.2)*9;
+  const rm=new THREE.Mesh(new THREE.RingGeometry(rr-.52,rr+.52,80),
+    new THREE.MeshBasicMaterial({
+      color:new THREE.Color().setHSL((i/60)*.5+.55,1.,.62),
+      side:THREE.DoubleSide,transparent:true,opacity:.66-i*.007}));
+  rm.position.z=-i*12; rm.rotation.z=i*.18; tunG.add(rm);}
+(()=>{const g=new THREE.BufferGeometry(),p=new Float32Array(4000*3);
+  for(let i=0;i<4000;i++){const z=Math.random()*-650,aa=Math.random()*Math.PI*2,rr=17+Math.random()*12;
+    p[i*3]=Math.cos(aa)*rr; p[i*3+1]=Math.sin(aa)*rr; p[i*3+2]=z;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  tunG.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x8822ff,size:.42,transparent:true,opacity:.6,blending:THREE.AdditiveBlending})));
+})();
+
+// ── NEBULAE ───────────────────────────────────────────────
+[[60,25,-150,0x7c3aed,85],[-55,18,-430,0x06b6d4,75],[55,-20,-1000,0xf97316,65],
+ [-65,28,-1300,0x7c3aed,75],[45,-12,-1720,0x06b6d4,110],[0,6,-2000,0x7c3aed,95]]
+.forEach(([x,y,z,c,s])=>{
+  const g=new THREE.BufferGeometry(),p=new Float32Array(600*3);
+  for(let i=0;i<600;i++){p[i*3]=(Math.random()-.5)*s+x;p[i*3+1]=(Math.random()-.5)*s*.4+y;p[i*3+2]=(Math.random()-.5)*s*.38+z;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:c,size:2.0,transparent:true,opacity:.1,blending:THREE.AdditiveBlending})));
+});
+
+// ══════════════════════════════════════════════════════════
+//  CAMERA SPLINE
+//  The path passes BESIDE each body.
+//  X offset mirrors the body's X so camera is always at
+//  distance ≈ body.radius + clearance from body center.
+//
+//  Gap from body:
+//    Earth (r=22): camera x=+70, body x=+30 → gap=40  ✓
+//    Moon  (r=16): camera x=-60, body x=-28 → gap=32  ✓
+//    Sun   (r=28): camera x=+75, body x=+38 → gap=37  ✓
+//    RG    (r=42): camera x=-82, body x=-42 → gap=40  ✓
+//    BH    (r=11): camera x=+65, body x=+36 → gap=29  ✓
+// ══════════════════════════════════════════════════════════
+const camSpline = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(  0,  0,  120),  // start, open space
+  new THREE.Vector3( 70,  0,   80),  // approach Earth from left of it
+  new THREE.Vector3( 70,  0,  -20),  // beside Earth (closest)
+  new THREE.Vector3( 30,  2, -120),  // past Earth, banking left
+  new THREE.Vector3(-60,  3, -230),  // approach Moon from right of it
+  new THREE.Vector3(-60,  3, -300),  // beside Moon (closest)
+  new THREE.Vector3(-20,  1, -400),  // past Moon, heading for Sun
+  new THREE.Vector3( 75, -2, -510),  // approach Sun from left of it
+  new THREE.Vector3( 75, -2, -600),  // beside Sun (closest)
+  new THREE.Vector3( 25, -1, -700),  // past Sun
+  new THREE.Vector3(  0,  0, -790),  // approach Solar System (center top)
+  new THREE.Vector3(  0,-50, -870),  // directly above/beside solar system
+  new THREE.Vector3(  0,  0, -960),  // past solar system
+  new THREE.Vector3(-82,  4,-1060),  // approach Red Giant from right
+  new THREE.Vector3(-82,  4,-1150),  // beside Red Giant (closest)
+  new THREE.Vector3(-30,  2,-1260),  // past Red Giant, heading right for BH
+  new THREE.Vector3( 65,  0,-1330),  // approach Black Hole from left
+  new THREE.Vector3( 65,  0,-1420),  // beside Black Hole (closest)
+  new THREE.Vector3( 20,  1,-1520),  // past BH
+  new THREE.Vector3(  0, -5,-1620),  // Galaxy — fly through edge of spiral arm
+  new THREE.Vector3(-15,-10,-1720),  // inside galaxy
+  new THREE.Vector3(  0,  0,-1840),  // exit galaxy, tunnel ahead
+  new THREE.Vector3(  0,  0,-1920),  // tunnel entry
+  new THREE.Vector3(  0,  0,-2080),  // tunnel deep
+  new THREE.Vector3(  0,  0,-2200),  // contact void
+], false, 'catmullrom', 0.5);
+
+// ══════════════════════════════════════════════════════════
+//  LOOKBACK TARGETS
+//  At each body's closest point, camera looks AT the body.
+//  Between bodies, camera looks straight ahead (forward direction).
+//  We blend using a weight that peaks at closest approach.
+// ══════════════════════════════════════════════════════════
+
+// Each entry: { pos: Vector3, nearZ: cam Z where we're closest, range: half-width for approach }
+const LOOKBACKS = [
+  {pos: EARTH_POS,  nearZ:  -20, range: 140},
+  {pos: MOON_POS,   nearZ: -300, range: 120},
+  {pos: SUN_POS,    nearZ: -600, range: 160},
+  {pos: SOL_POS,    nearZ: -870, range: 130},
+  {pos: RG_POS,     nearZ:-1150, range: 160},
+  {pos: BH_POS,     nearZ:-1420, range: 140},
+  {pos: GAL_POS,    nearZ:-1670, range: 200},
+];
+
+function getLookAt(camZ, baseForward) {
+  // baseForward = point some units ahead on the spline
+  let target = baseForward.clone();
+  let maxW = 0;
+
+  for (const lb of LOOKBACKS) {
+    const d = Math.abs(camZ - lb.nearZ);
+    if (d > lb.range) continue;
+    // weight = 1 at closest, 0 at range boundary
+    const w = 1.0 - (d / lb.range);
+    const smoothW = w * w * (3 - 2*w); // smoothstep
+    if (smoothW > maxW) {
+      maxW = smoothW;
+      target = target.clone().lerp(lb.pos, smoothW);
+    }
+  }
+  return target;
+}
+
+// ── BODY LABEL definitions ────────────────────────────────
+const BODY_LABELS = [
+  {label:'EARTH',        zMin:  40, zMax: -130},
+  {label:'MOON',         zMin:-180, zMax: -380},
+  {label:'OUR SUN',      zMin:-430, zMax: -700},
+  {label:'SOLAR SYSTEM', zMin:-760, zMax: -980},
+  {label:'BETELGEUSE',   zMin:-1010,zMax:-1270},
+  {label:'BLACK HOLE',   zMin:-1280,zMax:-1530},
+  {label:'MILKY WAY',    zMin:-1530,zMax:-1820},
+];
+
+// ── SECTIONS ─────────────────────────────────────────────
+const SECS=[
+  {n:'earth',  r:[0.00,0.12], hl:'// EARTH',       hs:'SOL SYSTEM'},
+  {n:'moon',   r:[0.12,0.24], hl:'// MOON',         hs:'LUNAR ORBIT'},
+  {n:'sun',    r:[0.24,0.38], hl:'// OUR SUN',      hs:'SOL SYSTEM'},
+  {n:'solar',  r:[0.38,0.50], hl:'// SOLAR SYSTEM', hs:'OUTER PLANETS'},
+  {n:'rg',     r:[0.50,0.63], hl:'// BETELGEUSE',   hs:'ORION ARM'},
+  {n:'bh',     r:[0.63,0.75], hl:'// BLACK HOLE',   hs:'EVENT HORIZON'},
+  {n:'galaxy', r:[0.75,0.88], hl:'// MILKY WAY',    hs:'GALACTIC CORE'},
+  {n:'tunnel', r:[0.88,0.94], hl:'// MULTIVERSE',   hs:'VOID'},
+  {n:'contact',r:[0.94,1.00], hl:'// CONTACT',      hs:'END'},
+];
+function getSec(p){for(const s of SECS)if(p>=s.r[0]&&p<s.r[1])return s;return SECS[SECS.length-1];}
+
+const panels=[
+  {el:document.getElementById('ph'),  r:[0.00,0.09]},
+  {el:document.getElementById('pa'),  r:[0.12,0.24]},
+  {el:document.getElementById('psk'), r:[0.38,0.50]},
+  {el:document.getElementById('ppr'), r:[0.63,0.86]},
+  {el:document.getElementById('pco'), r:[0.94,1.00]},
+];
+
+const nds=document.querySelectorAll('.nd');
+nds.forEach(d=>d.addEventListener('click',()=>{
+  window.scrollTo({top:parseFloat(d.dataset.p)*(document.body.scrollHeight-innerHeight),behavior:'smooth'});
+}));
+
+const $hl=document.getElementById('hl'),$hco=document.getElementById('hco');
+const $hv=document.getElementById('hv'),$hs=document.getElementById('hs');
+const $ht=document.getElementById('ht'),$hst=document.getElementById('hst');
+const hint=document.getElementById('hint'),bloom=document.getElementById('bloom');
+const bodyLabel=document.getElementById('body-label');
+
+// smooth camera state
+let csX=0,csY=0,csZ=120;
+let lookX=0,lookY=0,lookZ=-60;
+let lastLabel='';
+
+const clk=new THREE.Clock(); let T=0;
+
+function anim(){
+  requestAnimationFrame(anim);
+  const dt=clk.getDelta(); T+=dt;
+
+  // shader uniforms
+  eMat.uniforms.t.value=T;
+  sunMat.uniforms.t.value=T;
+  rgMat.uniforms.t.value=T;
+  accDisk.material.uniforms.t.value=T;
+
+  // object animations
+  earth.rotation.y+=.00072;
+  eAtm.position.copy(EARTH_POS); eHalo.position.copy(EARTH_POS);
+  moon.rotation.y+=.00020; mGlow.position.copy(MOON_POS);
+  sunMesh.rotation.y+=.00032;
+  rgM.scale.setScalar(1+Math.sin(T*1.5)*.022);
+  tunG.children.forEach((ch,i)=>{if(ch.rotation)ch.rotation.z+=dt*(.18+i*.008);});
+  solPlanets.forEach(pl=>{
+    pl.a+=pl.pd.s*dt*.055;
+    pl.m.position.set(Math.cos(pl.a)*pl.pd.orb,0,Math.sin(pl.a)*pl.pd.orb);
+    pl.m.rotation.y+=dt*.16;
+  });
+
+  // Solar system tilts to face camera during approach (top-down feel)
+  const solDist = Math.abs(csZ - SOL_POS.z);
+  const solTilt = Math.max(0, 1 - solDist/180) * 1.15;
+  solG.rotation.x = solTilt;
+
+  // ── CAMERA SPLINE POSITION ──────────────────────────────
+  const safe = Math.max(0, Math.min(scrollP, .9999));
+
+  // Get camera position from spline
+  const splinePos = new THREE.Vector3();
+  camSpline.getPoint(safe, splinePos);
+
+  // Smooth follow
+  csX += (splinePos.x - csX) * .055;
+  csY += (splinePos.y - csY) * .055;
+  csZ += (splinePos.z - csZ) * .055;
+  camera.position.set(csX, csY, csZ);
+
+  // ── LOOKAT — body-centered approach ────────────────────
+  // Get tangent direction as "forward" base lookAt
+  const tang = new THREE.Vector3();
+  camSpline.getTangent(Math.max(0, Math.min(safe + .005, 1)), tang);
+  const baseForward = new THREE.Vector3(
+    csX + tang.x*80, csY + tang.y*80, csZ + tang.z*80
+  );
+
+  const targetLook = getLookAt(csZ, baseForward);
+
+  // Smooth lookAt
+  lookX += (targetLook.x - lookX) * .045;
+  lookY += (targetLook.y - lookY) * .045;
+  lookZ += (targetLook.z - lookZ) * .045;
+  camera.lookAt(lookX, lookY, lookZ);
+
+  // ── FOG ─────────────────────────────────────────────────
+  const fm={earth:.00020,moon:.00038,sun:.00022,solar:.00016,rg:.00055,bh:.00078,galaxy:.00032,tunnel:.00088,contact:.00018};
+  const sec=getSec(scrollP);
+  fog.density+=((fm[sec.n]||.0003)-fog.density)*.012;
+
+  // ── BODY LABEL ──────────────────────────────────────────
+  let lbl='';
+  for(const b of BODY_LABELS){if(csZ<=b.zMin&&csZ>=b.zMax){lbl=b.label;break;}}
+  if(lbl!==lastLabel){
+    bodyLabel.style.opacity='0';
+    const next=lbl;
+    setTimeout(()=>{bodyLabel.textContent=next;bodyLabel.style.opacity=next?'1':'0';},280);
+    lastLabel=lbl;
+  }
+
+  // ── PANELS ──────────────────────────────────────────────
+  panels.forEach(({el,r})=>{ el.style.opacity=(scrollP>=r[0]&&scrollP<=r[1])?'1':'0'; });
+
+  // ── WARP BLOOM at transitions ────────────────────────────
+  const warpPts=[.12,.24,.38,.50,.63,.75,.88,.94];
+  bloom.style.opacity=warpPts.some(w=>Math.abs(scrollP-w)<.012)?'.32':'0';
+
+  // ── NAV DOTS ────────────────────────────────────────────
+  nds.forEach((d,i)=>{
+    const tp=parseFloat(d.dataset.p);
+    const np=i<nds.length-1?parseFloat(nds[i+1].dataset.p):1;
+    d.classList.toggle('on',scrollP>=tp&&scrollP<np);
+  });
+
+  // ── HUD ─────────────────────────────────────────────────
+  $hl.textContent=sec.hl; $hs.textContent=sec.hs;
+  const vel=Math.abs(scrollP-prevP)*18000;
+  $hv.textContent=`VEL: ${Math.min(vel,99999).toFixed(0)} km/s`;
+  $hco.textContent=`DIST: ${(Math.abs(csZ)/150).toFixed(2)} AU`;
+  const e=Math.floor(T);
+  $ht.textContent=`T+ ${String(Math.floor(e/3600)).padStart(2,'0')}:${String(Math.floor((e%3600)/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`;
+  $hst.textContent=['SYSTEMS NOMINAL','ENGINES ONLINE','SCANNING AHEAD','SHIELDS ACTIVE'][Math.floor(T*.12)%4];
+  prevP=scrollP;
+
+  hint.style.opacity=scrollP>.02?Math.max(0,1-scrollP*22).toString():'1';
+  renderer.render(scene,camera);
+}
+
+window.addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+gsap.fromTo(canvas,{opacity:0},{opacity:1,duration:2.8,ease:'power2.inOut'});
+gsap.fromTo('#hud',{opacity:0},{opacity:1,duration:3.2,delay:.7});
+gsap.to('#ph',{opacity:1,duration:2,delay:1.1});
+anim();
+</script>
+</body>
+</html>

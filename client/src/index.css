@@ -371,3 +371,178 @@
     inset: -1px;
   }
 }
+
+/* ── SPACE JOURNEY PORTFOLIO STYLES ────────────────────────────────────── */
+
+/* Space title / subtitle */
+.space-title {
+  font-family: 'Orbitron', monospace;
+  font-weight: 900;
+  color: #e8f4ff;
+  letter-spacing: .12em;
+  text-shadow: 0 0 40px rgba(6, 182, 212, .55), 0 0 80px rgba(6, 182, 212, .18);
+}
+.space-subtitle {
+  font-family: 'Space Grotesk', sans-serif;
+  color: rgba(232, 244, 255, .48);
+  letter-spacing: .08em;
+}
+
+/* Glassmorphic panel */
+.space-panel {
+  position: absolute;
+  background: rgba(0, 4, 18, .72);
+  border: 1px solid rgba(6, 182, 212, .14);
+  border-radius: 6px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.75s ease;
+  pointer-events: none;
+  box-shadow: 0 0 32px rgba(6, 182, 212, .06), inset 0 1px 0 rgba(255,255,255,.04);
+}
+
+/* Tech chip tag */
+.tech-chip {
+  display: inline-block;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: .62rem;
+  color: rgba(232, 244, 255, .52);
+  border: 1px solid rgba(6, 182, 212, .20);
+  border-radius: 3px;
+  padding: 2px 7px;
+  margin: 2px 3px 2px 0;
+  letter-spacing: .04em;
+}
+
+/* Space link */
+.space-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: .88rem;
+  color: rgba(232, 244, 255, .55);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(6, 182, 212, .2);
+  padding-bottom: 2px;
+  margin: 4px 0;
+  transition: color .3s ease, border-color .3s ease;
+}
+.space-link:hover { color: #06b6d4; border-color: #06b6d4; }
+
+/* HUD corners */
+.hud-corner {
+  position: absolute;
+  font-family: 'Orbitron', monospace;
+  font-size: .50rem;
+  color: rgba(6, 182, 212, .65);
+  letter-spacing: .14em;
+  line-height: 1.9;
+  padding: 14px 18px;
+  pointer-events: none;
+}
+.hud-corner.tl { top: 0; left: 0; }
+.hud-corner.tr { top: 0; right: 0; text-align: right; }
+.hud-corner.bl { bottom: 0; left: 0; font-size: .44rem; }
+.hud-corner.br { bottom: 0; right: 0; text-align: right; font-size: .44rem; }
+
+/* HUD reticle */
+.hud-reticle {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 66px;
+  height: 66px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 16;
+}
+
+/* Body label */
+.hud-body-label {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Orbitron', monospace;
+  font-size: .62rem;
+  color: rgba(6, 182, 212, .80);
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(6, 182, 212, .6);
+  pointer-events: none;
+  z-index: 17;
+  transition: opacity .28s ease;
+}
+
+/* Warp bloom flash */
+.warp-bloom {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center,
+    rgba(6, 182, 212, .22) 0%,
+    rgba(124, 58, 237, .14) 40%,
+    transparent 70%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+
+/* Nav dots */
+.nav-dots-container {
+  position: fixed;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 18;
+}
+.nav-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(6, 182, 212, .22);
+  border: 1px solid rgba(6, 182, 212, .40);
+  cursor: pointer;
+  transition: background .3s ease, transform .3s ease;
+}
+.nav-dot.active {
+  background: #06b6d4;
+  transform: scale(1.5);
+  box-shadow: 0 0 8px rgba(6, 182, 212, .7);
+}
+
+/* Scroll hint */
+.scroll-hint {
+  position: fixed;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 18;
+  transition: opacity .5s ease;
+}
+.scroll-hint-text {
+  font-family: 'Orbitron', monospace;
+  font-size: .46rem;
+  color: rgba(6, 182, 212, .45);
+  letter-spacing: .20em;
+}
+.scroll-hint-line {
+  width: 1px;
+  height: 32px;
+  background: linear-gradient(to bottom, rgba(6, 182, 212, .5), transparent);
+  animation: scrollHintPulse 2s ease-in-out infinite;
+}
+@keyframes scrollHintPulse {
+  0%, 100% { opacity: .4; }
+  50% { opacity: 1; }
+}

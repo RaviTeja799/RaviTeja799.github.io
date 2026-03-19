@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll Journey Map | Cinematic Portfolio</title>
+    
+    <!-- Tailwind CSS for UI layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- GSAP for Scroll Tracking and Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <!-- Import Map for Modern Three.js Modules -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <style>
+        /* Typography: Prioritize Google Sans, fallback to geometric sans-serifs */
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,500;9..40,700&display=swap');
+        
+        :root {
+            --bg-color: #00000a;
+            --text-glow: 0 0 20px rgba(6, 182, 212, 0.6);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: white;
+            font-family: 'Google Sans', 'Product Sans', 'DM Sans', sans-serif;
+            overflow-x: hidden;
+            /* Removed overscroll-behavior to prevent scroll locking */
+        }
+
+        /* The 3D Canvas */
+        #webgl-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none; /* Let clicks pass to UI */
+        }
+
+        /* Scroll forcing container */
+        #scroll-container {
+            position: relative;
+            height: 1000vh; /* 10 screens of scrolling */
+            z-index: 10;
+            pointer-events: none; /* Let scroll pass through */
+        }
+
+        /* Fixed UI Overlay */
+        #ui-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 20;
+            pointer-events: none; /* UI wrapper */
+        }
+
+        /* Individual text sections */
+        .ui-section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none; /* Changed from auto to none so it doesn't block scrolling */
+        }
+
+        h1, h2 {
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            text-shadow: var(--text-glow);
+        }
+
+        .subtitle {
+            font-weight: 300;
+            letter-spacing: 0.05em;
+            color: #e8f4ff;
+            max-width: 600px;
+            margin-top: 1rem;
+            line-height: 1.6;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        /* HUD Overlay styling */
+        .hud {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            pointer-events: none;
+            border: 1px solid rgba(6, 182, 212, 0.1);
+            background: 
+                linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px) 0 0 / 100px 100px,
+                linear-gradient(rgba(6, 182, 212, 0.03) 1px, transparent 1px) 0 0 / 100px 100px;
+        }
+
+        .hud-corner {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border: 2px solid rgba(6, 182, 212, 0.4);
+        }
+        .hud-tl { top: 20px; left: 20px; border-right: none; border-bottom: none; }
+        .hud-tr { top: 20px; right: 20px; border-left: none; border-bottom: none; }
+        .hud-bl { bottom: 20px; left: 20px; border-right: none; border-top: none; }
+        .hud-br { bottom: 20px; right: 20px; border-left: none; border-top: none; }
+
+        .hud-text {
+            position: absolute;
+            font-family: monospace;
+            font-size: 0.75rem;
+            color: #06b6d4;
+            opacity: 0.7;
+        }
+        .hud-coord { bottom: 30px; left: 80px; }
+        .hud-status { top: 30px; right: 80px; text-align: right; }
+
+        .btn {
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid #06b6d4;
+            color: #06b6d4;
+            padding: 10px 24px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(4px);
+            pointer-events: auto; /* Re-enable clicks specifically for the button */
+        }
+        .btn:hover {
+            background: #06b6d4;
+            color: #00000a;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+        
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-color);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: opacity 1s ease;
+        }
+        .loader-ring {
+            width: 60px;
+            height: 60px;
+            border: 2px solid transparent;
+            border-top-color: #06b6d4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="loader-ring mb-4"></div>
+        <div class="font-mono text-sm text-[#06b6d4] tracking-widest uppercase">Initializing Telemetry...</div>
+    </div>
+
+    <!-- 3D Canvas Container -->
+    <div id="webgl-container"></div>
+
+    <!-- Spaceship HUD -->
+    <div class="hud">
+        <div class="hud-corner hud-tl"></div>
+        <div class="hud-corner hud-tr"></div>
+        <div class="hud-corner hud-bl"></div>
+        <div class="hud-corner hud-br"></div>
+        <div class="hud-text hud-coord" id="hud-coordinates">X: 000.00<br>Y: 000.00<br>Z: 000.00</div>
+        <div class="hud-text hud-status">SYS: NOMINAL<br>ENG: ONLINE<br>MISSION: SCROLL JOURNEY</div>
+        
+        <!-- Center Reticle -->
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); opacity: 0.15;">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="40" fill="none" stroke="#06b6d4" stroke-width="0.5" stroke-dasharray="4 4"/>
+                <line x1="50" y1="0" x2="50" y2="100" stroke="#06b6d4" stroke-width="0.5"/>
+                <line x1="0" y1="50" x2="100" y2="50" stroke="#06b6d4" stroke-width="0.5"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Dummy Scroll Container to drive GSAP -->
+    <div id="scroll-container"></div>
+
+    <!-- UI Overlays tied to scroll progress -->
+    <div id="ui-layer">
+        
+        <!-- 1. Hero -->
+        <div class="ui-section" id="sec-hero">
+            <h1 class="text-5xl md:text-7xl mb-2 text-white">John Doe</h1>
+            <div class="text-xl md:text-2xl font-mono text-[#06b6d4] tracking-widest mb-6">CREATIVE DEVELOPER</div>
+            <p class="subtitle text-lg md:text-xl">Initiating departure sequence. Scroll to explore the cosmos.</p>
+        </div>
+
+        <!-- 2. About (Moon is Left, so Text is Right) -->
+        <div class="ui-section" id="sec-about" style="align-items: flex-end; text-align: right; padding-right: 10vw;">
+            <h2 class="text-4xl md:text-5xl mb-4 text-[#e8f4ff]">The Origin</h2>
+            <p class="subtitle max-w-md ml-auto">Like gravity pulling dust into a moon, my passion for design and code coalesced into a career. I build digital environments that feel alive, atmospheric, and continuous.</p>
+        </div>
+
+        <!-- 3. Skills (Solar System is Right, so Text is Left) -->
+        <div class="ui-section" id="sec-skills" style="align-items: flex-start; text-align: left; padding-left: 10vw;">
+            <h2 class="text-4xl md:text-5xl mb-4 text-[#f97316]">Orbital Mechanics</h2>
+            <p class="subtitle max-w-md">Mastery over the elements. <br><br>WebGL • Three.js • GLSL Shaders <br> React • GSAP • Creative Coding</p>
+        </div>
+
+        <!-- 4a. Projects - Red Giant (Red Giant is Left, so Text is Right) -->
+        <div class="ui-section" id="sec-proj-1" style="align-items: flex-end; text-align: right; padding-right: 10vw;">
+            <h2 class="text-4xl md:text-6xl mb-2 text-[#dc2626]">Project Nova</h2>
+            <p class="subtitle max-w-md ml-auto">A massive e-commerce platform that burns bright with intense traffic handling and heat-distortion level aesthetics.</p>
+        </div>
+
+        <!-- 4b. Projects - Black Hole (Black Hole is Right, so Text is Left) -->
+        <div class="ui-section" id="sec-proj-2" style="align-items: flex-start; text-align: left; padding-left: 10vw;">
+            <h2 class="text-4xl md:text-6xl mb-2 text-[#7c3aed]">Singularity App</h2>
+            <p class="subtitle max-w-md">An immersive data visualization tool where complex information is warped, folded, and consumed seamlessly.</p>
+        </div>
+
+        <!-- 5. Contact -->
+        <div class="ui-section" id="sec-contact">
+            <h2 class="text-4xl md:text-5xl mb-6 text-white text-shadow-none">Transmit Signal</h2>
+            <p class="subtitle mb-8 text-shadow-none text-gray-400">The journey ends here, but the connection remains open.</p>
+            <button class="btn pointer-events-auto" onclick="alert('Comm channel opened.')">Initiate Contact</button>
+        </div>
+
+    </div>
+
+    <!-- Main Logic -->
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- SCENE SETUP ---
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x00000a, 0.0025); // Increased fog density for deeper space feel
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 3000);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        container.appendChild(renderer.domElement);
+
+        // --- POST PROCESSING (BLOOM) ---
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+        bloomPass.threshold = 0.2;
+        bloomPass.strength = 1.2;
+        bloomPass.radius = 0.5;
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        // --- LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
+        scene.add(ambientLight);
+
+        // Sunlight (Directional)
+        const sunLight = new THREE.DirectionalLight(0xffffff, 2);
+        sunLight.position.set(50, 20, 30);
+        scene.add(sunLight);
+
+        // --- TEXTURE GENERATORS (To avoid CORS issues) ---
+        function createNoiseTexture(size = 512, color1, color2) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            for (let x = 0; x < size; x++) {
+                for (let y = 0; y < size; y++) {
+                    const val = Math.random();
+                    ctx.fillStyle = val > 0.5 ? color1 : color2;
+                    ctx.fillRect(x, y, 1, 1);
+                }
+            }
+            ctx.filter = 'blur(10px)';
+            ctx.drawImage(canvas, 0, 0);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        // --- CAMERA PATH (The Journey - Flying deep into space) ---
+        const pathPoints = [
+            new THREE.Vector3(0, 0, 60),       // 0% (Hero, Earth at Z=20)
+            new THREE.Vector3(5, 2, -180),     // 16% (Moon at Z=-180)
+            new THREE.Vector3(-5, -2, -420),   // 33% (Solar System at Z=-420)
+            new THREE.Vector3(8, 5, -660),     // 50% (Red Giant at Z=-660)
+            new THREE.Vector3(-8, -5, -900),   // 66% (Black Hole at Z=-900)
+            new THREE.Vector3(0, 0, -1140),    // 83% (Tunnel)
+            new THREE.Vector3(0, 0, -1400)     // 100% (Contact Void)
+        ];
+        const cameraPath = new THREE.CatmullRomCurve3(pathPoints);
+        
+        // --- OBJECTS CREATION ---
+
+        // 1. Earth (Hero)
+        const earthGroup = new THREE.Group();
+        earthGroup.position.set(18, -5, 20); // Placed on the right, camera starts at Z=60
+        
+        // Earth Base
+        const earthGeo = new THREE.SphereGeometry(15, 64, 64);
+        const earthMat = new THREE.MeshStandardMaterial({
+            color: 0x06b6d4,
+            roughness: 0.8,
+            metalness: 0.1
+        });
+        const earth = new THREE.Mesh(earthGeo, earthMat);
+        
+        // Earth Atmosphere Glow (Custom Shader)
+        const atmosShader = {
+            uniforms: {
+                "c":   { type: "f", value: 0.3 },
+                "p":   { type: "f", value: 4.0 },
+                glowColor: { type: "c", value: new THREE.Color(0x06b6d4) },
+                viewVector: { type: "v3", value: camera.position }
+            },
+            vertexShader: `
+                uniform vec3 viewVector;
+                uniform float c;
+                uniform float p;
+                varying float intensity;
+                void main() {
+                    vec3 vNormal = normalize( normalMatrix * normal );
+                    vec3 vNormel = normalize( normalMatrix * viewVector );
+                    intensity = pow( c - dot(vNormal, vNormel), p );
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+                }
+            `,
+            fragmentShader: `
+                uniform vec3 glowColor;
+                varying float intensity;
+                void main() {
+                    vec3 glow = glowColor * intensity;
+                    gl_FragColor = vec4( glow, intensity * 0.5 );
+                }
+            `,
+            side: THREE.BackSide,
+            blending: THREE.AdditiveBlending,
+            transparent: true
+        };
+        const atmosMat = new THREE.ShaderMaterial(atmosShader);
+        const atmosMesh = new THREE.Mesh(new THREE.SphereGeometry(17, 64, 64), atmosMat);
+        
+        earthGroup.add(earth);
+        earthGroup.add(atmosMesh);
+        scene.add(earthGroup);
+
+        // 2. Moon (About)
+        const moonGeo = new THREE.SphereGeometry(8, 32, 32);
+        const moonMat = new THREE.MeshStandardMaterial({
+            color: 0x888888,
+            roughness: 0.9,
+            bumpMap: createNoiseTexture(256, '#888', '#555'),
+            bumpScale: 0.5
+        });
+        const moon = new THREE.Mesh(moonGeo, moonMat);
+        moon.position.set(-15, 2, -180); // Placed on the left
+        scene.add(moon);
+
+        // 3. Solar System Planet (Skills)
+        const planetGroup = new THREE.Group();
+        planetGroup.position.set(20, -5, -420); // Placed on the right
+        
+        const planetGeo = new THREE.SphereGeometry(12, 32, 32);
+        const planetMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 });
+        const planet = new THREE.Mesh(planetGeo, planetMat);
+        
+        // Rings
+        const ringGeo = new THREE.RingGeometry(18, 28, 64);
+        const ringMat = new THREE.MeshStandardMaterial({
+            color: 0xe8f4ff,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.7
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2.2;
+        ring.rotation.y = Math.PI / 8;
+        
+        planetGroup.add(planet);
+        planetGroup.add(ring);
+        scene.add(planetGroup);
+
+        // 4. Red Giant (Project 1)
+        const starGeo = new THREE.SphereGeometry(25, 64, 64);
+        // Simple pulsing lava shader
+        const starMat = new THREE.ShaderMaterial({
+            uniforms: {
+                time: { value: 0 },
+                color: { value: new THREE.Color(0xdc2626) }
+            },
+            vertexShader: `
+                varying vec2 vUv;
+                varying vec3 vPosition;
+                uniform float time;
+                void main() {
+                    vUv = uv;
+                    vPosition = position;
+                    // Pulse effect
+                    vec3 pos = position + normal * sin(position.y * 5.0 + time) * 0.5;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+                }
+            `,
+            fragmentShader: `
+                varying vec2 vUv;
+                varying vec3 vPosition;
+                uniform vec3 color;
+                uniform float time;
+                void main() {
+                    float intensity = (sin(vPosition.y * 2.0 + time * 2.0) + 1.0) * 0.5;
+                    vec3 finalColor = mix(color, vec3(1.0, 0.5, 0.0), intensity * 0.5);
+                    gl_FragColor = vec4(finalColor, 1.0);
+                }
+            `
+        });
+        const redGiant = new THREE.Mesh(starGeo, starMat);
+        redGiant.position.set(-35, 10, -660); // Placed on the left
+        scene.add(redGiant);
+
+        // 5. Black Hole (Project 2)
+        const bhGroup = new THREE.Group();
+        bhGroup.position.set(30, -5, -900); // Placed on the right
+
+        const bhCore = new THREE.Mesh(
+            new THREE.SphereGeometry(10, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0x000000 })
+        );
+        
+        const accretionDiskGeo = new THREE.RingGeometry(12, 35, 64);
+        const accretionDiskMat = new THREE.MeshBasicMaterial({
+            color: 0x7c3aed,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+        const accretionDisk = new THREE.Mesh(accretionDiskGeo, accretionDiskMat);
+        accretionDisk.rotation.x = Math.PI / 2.5;
+
+        // Outer glow
+        const bhGlow = new THREE.Mesh(
+            new THREE.SphereGeometry(15, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending })
+        );
+
+        bhGroup.add(bhCore);
+        bhGroup.add(accretionDisk);
+        bhGroup.add(bhGlow);
+        scene.add(bhGroup);
+
+        // 6. Multiverse Tunnel (Transition to Contact)
+        const tunnelGroup = new THREE.Group();
+        tunnelGroup.position.set(0, 0, -1140);
+        for(let i=0; i<30; i++) {
+            const r = new THREE.Mesh(
+                new THREE.TorusGeometry(20 + i*0.5, 0.5, 16, 100),
+                new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 1 - (i/30), blending: THREE.AdditiveBlending })
+            );
+            r.position.z = -i * 10;
+            tunnelGroup.add(r);
+        }
+        scene.add(tunnelGroup);
+
+
+        // --- PARTICLES (Stars & Dust) ---
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 8000;
+        const posArray = new Float32Array(particlesCount * 3);
+        const colorsArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i+=3) {
+            // Distribute along the new deeper path
+            posArray[i] = (Math.random() - 0.5) * 800;          // x
+            posArray[i+1] = (Math.random() - 0.5) * 800;        // y
+            posArray[i+2] = 100 - Math.random() * 2000;         // z (starts at +100 down to -1900)
+
+            // Random colors (Blue, White, Purple)
+            const roll = Math.random();
+            if(roll < 0.6) {
+                colorsArray[i] = 0.9; colorsArray[i+1] = 0.95; colorsArray[i+2] = 1.0; // White/Blue
+            } else if (roll < 0.9) {
+                colorsArray[i] = 0.02; colorsArray[i+1] = 0.71; colorsArray[i+2] = 0.83; // Cyan
+            } else {
+                colorsArray[i] = 0.48; colorsArray[i+1] = 0.22; colorsArray[i+2] = 0.92; // Purple
+            }
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
+
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 1.5,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0.8
+        });
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // --- GSAP SCROLL & CAMERA LOGIC ---
+        
+        let targetScrollProgress = 0;
+        let currentScrollProgress = 0;
+        const hudCoords = document.getElementById('hud-coordinates');
+
+        // Map scroll to 0-1
+        ScrollTrigger.create({
+            trigger: "#scroll-container",
+            start: "top top",
+            end: "bottom bottom",
+            onUpdate: (self) => {
+                targetScrollProgress = self.progress;
+            }
+        });
+
+        // UI Section Fades based on scroll thresholds
+        const sections = [
+            { id: '#sec-hero', start: 0, end: 0.1 },
+            { id: '#sec-about', start: 0.12, end: 0.22 },
+            { id: '#sec-skills', start: 0.28, end: 0.38 },
+            { id: '#sec-proj-1', start: 0.45, end: 0.55 },
+            { id: '#sec-proj-2', start: 0.61, end: 0.71 },
+            { id: '#sec-contact', start: 0.90, end: 1.0 }
+        ];
+
+        sections.forEach(sec => {
+            gsap.to(sec.id, {
+                autoAlpha: 1, // Handles both opacity and visibility seamlessly
+                scrollTrigger: {
+                    trigger: "#scroll-container",
+                    start: `${sec.start * 100}% top`,
+                    end: `${sec.end * 100}% top`,
+                    toggleActions: "play reverse play reverse",
+                }
+            });
+        });
+
+        // --- ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // 1. Move Camera along Spline
+            // Smoothly interpolate the progress for buttery camera movement
+            currentScrollProgress += (targetScrollProgress - currentScrollProgress) * 0.05;
+            
+            // Ensure we don't exceed bounds
+            const safeProgress = Math.max(0, Math.min(currentScrollProgress, 0.999)); 
+            
+            // Get position on curve
+            const camPos = cameraPath.getPointAt(safeProgress);
+            camera.position.copy(camPos);
+
+            // Add subtle camera shake/drift BEFORE lookAt so the target stays centered
+            camera.position.x += Math.sin(time * 0.5) * 0.5;
+            camera.position.y += Math.cos(time * 0.3) * 0.5;
+
+            // Look slightly ahead on the path (standard forward flight)
+            const lookAhead = Math.min(safeProgress + 0.05, 1.0);
+            const lookAtPos = cameraPath.getPointAt(lookAhead);
+            camera.lookAt(lookAtPos);
+
+            // 2. Animate Objects
+            earth.rotation.y = time * 0.05;
+            atmosShader.uniforms.viewVector.value = new THREE.Vector3().subVectors(camera.position, earthGroup.position);
+            
+            moon.rotation.y = time * 0.02;
+            
+            planetGroup.rotation.y = time * 0.03;
+            ring.rotation.z = time * 0.1;
+
+            starMat.uniforms.time.value = time;
+            
+            accretionDisk.rotation.z = time * 1.5;
+            
+            tunnelGroup.rotation.z = time * 0.2;
+
+            particlesMesh.rotation.y = time * 0.01;
+
+            // 3. Update HUD
+            if(Math.floor(time * 10) % 2 === 0) {
+                hudCoords.innerHTML = `X: ${(camPos.x).toFixed(2)}<br>Y: ${(camPos.y).toFixed(2)}<br>Z: ${(camPos.z).toFixed(2)}`;
+            }
+
+            // 4. Render
+            composer.render();
+        }
+
+        // --- RESIZE HANDLER ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- INIT ---
+        // Wait a brief moment to ensure shaders compile, then remove loader
+        setTimeout(() => {
+            document.getElementById('loader').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+            }, 1000);
+            animate();
+        }, 1500);
+
+    </script>
+</body>
+</html>
