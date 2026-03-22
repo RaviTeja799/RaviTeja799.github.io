@@ -6,6 +6,7 @@ export interface ContactInfo {
   twitter: string;
   medium: string;
   discord: string;
+  location?: string;
 }
 
 export interface Education {
@@ -28,6 +29,8 @@ export interface Project {
   subtitle: string;
   description: string[];
   techStack: string[];
+  demoUrl?: string;
+  repoUrl?: string;
 }
 
 export interface ProjectDetail extends Project {
@@ -35,9 +38,8 @@ export interface ProjectDetail extends Project {
   problemStatement: string;
   solutionApproach: string;
   outcomes: string[];
-  demoUrl?: string;
-  githubUrl?: string;
   featured: boolean;
+  githubUrl?: string;
 }
 
 export interface Badge {

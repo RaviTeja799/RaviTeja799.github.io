@@ -391,13 +391,7 @@ function SpaceBackground() {
 
   return (
     <>
-      {/* Darker background layer for better star contrast */}
-      <div
-        className="fixed inset-0"
-        style={{ zIndex: 0, backgroundColor: "hsl(0, 0%, 4%)" }}
-      />
-
-      {/* Stars canvas - on top of dark background */}
+      {/* Stars canvas - on top of 3D background */}
       <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 1 }}>
         <canvas
           ref={canvasRef}

@@ -1,8 +1,16 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
+// In-memory storage implementation
+// This is a placeholder for future database integration
 
-// modify the interface with any CRUD methods
-// you might need
+export interface User {
+  id: string;
+  username: string;
+  password: string;
+}
+
+export interface InsertUser {
+  username: string;
+  password: string;
+}
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -22,16 +30,20 @@ export class MemStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const users = Array.from(this.users.values());
+    for (const user of users) {
+      if (user.username === username) {
+        return user;
+      }
+    }
+    return undefined;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const id = crypto.randomUUID();
+    const newUser: User = { id, ...user };
+    this.users.set(id, newUser);
+    return newUser;
   }
 }
 
